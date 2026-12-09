@@ -261,6 +261,9 @@ model Landing {
   servicesIntro String
   /// { title, body, href? }: href es un link interno opcional (ej. /que-hacemos#...).
   servicesJson  String @default("[]")
+  /// Cómo se muestran los servicios: "" = automático (con animaciones o en
+  /// tarjetas), "cycle" = ciclo de mejora continua (ver SERVICES_LAYOUTS).
+  servicesLayout String @default("")
 
   casesTitle         String
   casesIntro         String
@@ -278,6 +281,15 @@ model Landing {
   formatsTitle String @default("")
   formatsIntro String @default("")
   formatsJson  String @default("[]")
+
+  /// Beneficio destacado (ej. la línea de crédito de Paid Media): una franja
+  /// con etiqueta, título, texto, beneficios { title, body } y un botón a
+  /// Contacto. Opcional: sin título no se muestra.
+  benefitEyebrow    String @default("")
+  benefitTitle      String @default("")
+  benefitBody       String @default("")
+  benefitPointsJson String @default("[]")
+  benefitCtaLabel   String @default("")
 
   partnerTitle      String
   partnerBody       String

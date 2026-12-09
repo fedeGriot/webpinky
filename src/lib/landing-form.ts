@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { isSectionKey, normalizeSectionOrder } from "@/lib/landing-sections";
+import { isSectionKey, isServicesLayout, normalizeSectionOrder } from "@/lib/landing-sections";
 
 // Lectura y validación del formulario de /admin/landings, separada de las
 // server actions para que solo ellas queden expuestas como endpoints.
@@ -115,16 +115,27 @@ export async function landingFieldsFromForm(formData: FormData) {
     servicesTitle: formStr(formData, "servicesTitle"),
     servicesIntro: formStr(formData, "servicesIntro"),
     servicesJson: JSON.stringify(services),
+    servicesLayout: isServicesLayout(formStr(formData, "servicesLayout")) ? formStr(formData, "servicesLayout") : "",
     casesTitle: formStr(formData, "casesTitle"),
     casesShowVideo: formData.get("casesShowVideo") === "on",
     casesIntro: formStr(formData, "casesIntro"),
     caseProjectIdsJson: JSON.stringify(await parseIds(formData, "caseProjectIdsJson", existingProjects, MAX_CASES)),
     methodTitle: formStr(formData, "methodTitle"),
     methodIntro: formStr(formData, "methodIntro"),
-    methodStepsJson: JSON.stringify(cleanItems(formData, "methodStepsJson", ["title", "body"], "title")),
+    methodStepsJson: JSON.stringify(
+      cleanItems(formData, "methodStepsJson", ["title", "body", "deliverable"], "title").map(({ deliverable, ...rest }) => ({
+        ...rest,
+        ...(deliverable ? { deliverable } : {}),
+      })),
+    ),
     formatsTitle: formStr(formData, "formatsTitle"),
     formatsIntro: formStr(formData, "formatsIntro"),
     formatsJson: JSON.stringify(cleanItems(formData, "formatsJson", ["title", "body"], "title")),
+    benefitEyebrow: formStr(formData, "benefitEyebrow"),
+    benefitTitle: formStr(formData, "benefitTitle"),
+    benefitBody: formStr(formData, "benefitBody"),
+    benefitPointsJson: JSON.stringify(cleanItems(formData, "benefitPointsJson", ["title", "body"], "title")),
+    benefitCtaLabel: formStr(formData, "benefitCtaLabel"),
     partnerTitle: formStr(formData, "partnerTitle"),
     partnerBody: formStr(formData, "partnerBody"),
     partnerPointsJson: JSON.stringify(cleanItems(formData, "partnerPointsJson", ["title", "body"], "title")),

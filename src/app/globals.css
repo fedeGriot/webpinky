@@ -187,6 +187,18 @@ body {
   }
 }
 
+/* Ciclo de servicios (landings, estilo "cycle"): el panel del centro entra
+   con un fundido corto cada vez que cambia el servicio activo. */
+@keyframes cycle-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.cycle-panel:not([hidden]) {
+  animation: cycle-panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

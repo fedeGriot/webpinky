@@ -15,6 +15,7 @@ export const LANDING_SECTIONS = {
   method: "Metodología",
   formats: "Formatos y canales",
   partner: "Growth partner",
+  benefit: "Beneficio destacado",
   testimonials: "Testimonios",
   faq: "Preguntas frecuentes",
 } as const;
@@ -36,4 +37,20 @@ export function normalizeSectionOrder(order: unknown[]): LandingSectionKey[] {
   const known = order.filter(isSectionKey);
   const unique = [...new Set(known)];
   return [...unique, ...DEFAULT_SECTION_ORDER.filter((k) => !unique.includes(k))];
+}
+
+/**
+ * Estilos del módulo de servicios. "" (automático) mantiene lo de siempre:
+ * con animaciones si los servicios tienen una elegida, si no en tarjetas.
+ * "cycle" los muestra como un ciclo de mejora continua (ej. Performance).
+ */
+export const SERVICES_LAYOUTS = {
+  "": "Automático (con animaciones o en tarjetas)",
+  cycle: "Ciclo de mejora continua",
+} as const;
+
+export type ServicesLayout = keyof typeof SERVICES_LAYOUTS;
+
+export function isServicesLayout(value: unknown): value is ServicesLayout {
+  return typeof value === "string" && value in SERVICES_LAYOUTS;
 }

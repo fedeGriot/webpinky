@@ -132,6 +132,8 @@ export async function getAdminUsers() {
 export type LandingItem = { title: string; body: string };
 /** service: slug del servicio cuya animación se muestra. */
 export type LandingServiceItem = LandingItem & { href?: string; tagline?: string; service?: string };
+/** deliverable: entregable de la etapa (ej. sprint de 90 días); opcional. */
+export type LandingMethodStep = LandingItem & { deliverable?: string };
 export type LandingFaq = { question: string; answer: string };
 
 // Un JSON roto (editado a mano en la base, por ejemplo) no tiene que tirar
@@ -154,6 +156,7 @@ function mapLanding<T extends {
   caseProjectIdsJson: string;
   methodStepsJson: string;
   partnerPointsJson: string;
+  benefitPointsJson: string;
   testimonialIdsJson: string;
   faqsJson: string;
 }>(landing: T) {
@@ -166,6 +169,7 @@ function mapLanding<T extends {
     caseProjectIdsJson,
     methodStepsJson,
     partnerPointsJson,
+    benefitPointsJson,
     testimonialIdsJson,
     faqsJson,
     ...rest
@@ -178,8 +182,9 @@ function mapLanding<T extends {
     painPoints: parseList<LandingItem>(painPointsJson),
     services: parseList<LandingServiceItem>(servicesJson),
     caseProjectIds: parseList<string>(caseProjectIdsJson),
-    methodSteps: parseList<LandingItem>(methodStepsJson),
+    methodSteps: parseList<LandingMethodStep>(methodStepsJson),
     partnerPoints: parseList<LandingItem>(partnerPointsJson),
+    benefitPoints: parseList<LandingItem>(benefitPointsJson),
     testimonialIds: parseList<string>(testimonialIdsJson),
     faqs: parseList<LandingFaq>(faqsJson),
   };

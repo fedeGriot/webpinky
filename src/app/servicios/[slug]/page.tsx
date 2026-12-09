@@ -19,12 +19,14 @@ import { JsonLd } from "@/components/json-ld";
 import { VideoLightboxTrigger } from "@/components/video-lightbox";
 import { getYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
 import { DecorativeVideo } from "@/components/decorative-video";
+import { ServicesCycle } from "@/components/services-cycle";
 import { getServiceAnimation } from "@/lib/service-animations";
 import { getClients, getLandingBySlug, getLandingCases, getProcessSteps, getTestimonialsByIds } from "@/lib/data";
 import { hasAdminSession } from "@/lib/dal";
 import { splitAccent, stripAccent } from "@/lib/accent";
 import { SITE_URL } from "@/lib/seo";
 import type { LandingSectionKey } from "@/lib/landing-sections";
+import type { LandingMethodStep } from "@/lib/data";
 
 // Renderizado dinámico: el contenido viene del CMS (/admin/landings) y debe
 // reflejarse sin rebuild, igual que el resto del sitio.
@@ -81,13 +83,14 @@ export default async function LandingPage({ params }: Props) {
   ]);
   // Si la landing no adapta el método, se usan las etapas generales del sitio
   // (las mismas de ¿Qué hacemos?), para no dejar la sección vacía.
-  const methodSteps =
+  const methodSteps: LandingMethodStep[] =
     landing.methodSteps.length > 0
       ? landing.methodSteps
       : processSteps.map((step) => {
           const [tag, headline] = step.title.split(" — ");
           return { title: tag ?? step.title, body: headline ? `${headline}. ${step.description}` : step.description };
         });
+  const methodHasDeliverables = methodSteps.some((step) => step.deliverable);
   const cta = splitCtaTitle(landing.ctaTitle);
   const servicesHaveAnimations = landing.services.some((s) => s.service && getServiceAnimation(s.service));
   const showreelId = landing.showreelUrl ? getYouTubeId(landing.showreelUrl) : null;
@@ -224,7 +227,11 @@ export default async function LandingPage({ params }: Props) {
                 texto y animación del servicio a la derecha), en dos columnas
                 desde lg. En mobile la animación va arriba, más chica: al
                 costado le dejaba muy poco ancho al texto. */}
-            {!servicesHaveAnimations ? (
+            {landing.servicesLayout === "cycle" ? (
+              // Ciclo de mejora continua (ej. Performance): los servicios
+              // como nodos de un anillo que se recorre, ver ServicesCycle.
+              <ServicesCycle services={landing.services} />
+            ) : !servicesHaveAnimations ? (
               // Sin animaciones (ej. Producción audiovisual): tarjetas en tres
               // columnas, para que los textos no queden sueltos en la página.
               // En el celular, carrusel deslizable (mismo criterio que los
@@ -363,16 +370,61 @@ export default async function LandingPage({ params }: Props) {
               <AccentText text={landing.methodTitle} />
             </SectionHeading>
             {landing.methodIntro && <p className="mx-auto max-w-2xl text-lg text-white">{landing.methodIntro}</p>}
-            <ol className="mt-10 grid grid-cols-1 gap-4 text-left sm:mt-12 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-              {methodSteps.map((step, i) => (
-                <li key={step.title} className="rounded-2xl bg-card p-5 sm:p-6">
-                  <h3 className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
-                    {String(i + 1).padStart(2, "0")} — {step.title}
-                  </h3>
-                  <p className="text-white">{step.body}</p>
-                </li>
-              ))}
-            </ol>
+            {methodHasDeliverables ? (
+              // Etapas con entregable (ej. el sprint de 90 días de Performance,
+              // como en las propuestas comerciales): tarjetas que suben de
+              // intensidad hacia el rosa, unidas por flechas, con el entregable
+              // de cada etapa al pie.
+              <ol className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-8 text-left sm:mt-12 lg:grid-flow-col lg:auto-cols-fr lg:gap-10">
+                {methodSteps.map((step, i) => {
+                  const last = i === methodSteps.length - 1;
+                  const tone =
+                    i === 0
+                      ? { card: "bg-card", badge: "bg-white/10" }
+                      : last
+                        ? { card: "border-accent bg-accent/25", badge: "bg-accent" }
+                        : { card: "bg-accent/10", badge: "bg-accent/60" };
+                  return (
+                    <li key={step.title} className={`relative flex flex-col rounded-3xl border border-white/10 p-6 sm:p-8 ${tone.card}`}>
+                      <span
+                        className={`mb-6 flex h-12 w-12 items-center justify-center rounded-full text-base font-extrabold text-white ${tone.badge}`}
+                      >
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className="mb-3 text-xl font-extrabold uppercase tracking-wide text-white">{step.title}</h3>
+                      <p className="leading-relaxed text-white/80">{step.body}</p>
+                      {step.deliverable && (
+                        <div className="mt-auto pt-6">
+                          <div className="border-t border-accent/60 pt-5">
+                            <p className="mb-1 text-xs font-bold uppercase tracking-wide text-accent">Entregable</p>
+                            <p className="font-bold text-white">{step.deliverable}</p>
+                          </div>
+                        </div>
+                      )}
+                      {!last && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-7 left-1/2 -translate-x-1/2 rotate-90 text-2xl font-bold text-accent lg:bottom-auto lg:left-auto lg:-right-7 lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2 lg:rotate-0"
+                        >
+                          ›
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <ol className="mt-10 grid grid-cols-1 gap-4 text-left sm:mt-12 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+                {methodSteps.map((step, i) => (
+                  <li key={step.title} className="rounded-2xl bg-card p-5 sm:p-6">
+                    <h3 className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
+                      {String(i + 1).padStart(2, "0")} — {step.title}
+                    </h3>
+                    <p className="text-white">{step.body}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
           </Reveal>
         </section>
       </>
@@ -388,7 +440,11 @@ export default async function LandingPage({ params }: Props) {
               </SectionHeading>
               {landing.formatsIntro && <p className="text-lg text-white">{landing.formatsIntro}</p>}
             </Reveal>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Cuatro por fila; con 3, 5 o 6 ítems (ej. plataformas de
+                Ecommerce), tres por fila para que no quede uno suelto. */}
+            <div
+              className={`grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 ${landing.formats.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+            >
               {landing.formats.map((format, i) => (
                 <Reveal key={format.title} delay={Math.min(i * 0.08, 0.24)} className="border-t-2 border-accent pt-5">
                   <h3 className="mb-2 text-xl font-extrabold text-white">{format.title}</h3>
@@ -396,6 +452,54 @@ export default async function LandingPage({ params }: Props) {
                 </Reveal>
               ))}
             </div>
+          </section>
+        )}
+      </>
+    ),
+    benefit: (
+      <>
+        {/* Beneficio destacado (ej. línea de crédito de Paid Media): una
+            franja con fondo rosa suave, el texto a la izquierda y los beneficios a
+            la derecha. Sin título no se muestra. */}
+        {landing.benefitTitle && (
+          <section className="px-6 sm:px-14 section-gap">
+            <Reveal className="relative overflow-hidden rounded-[2rem] bg-accent/10 p-7 sm:p-12">
+              <div aria-hidden="true" className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+              <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+                <div>
+                  {landing.benefitEyebrow && <SectionEyebrow className="mb-3 text-accent!">{landing.benefitEyebrow}</SectionEyebrow>}
+                  <SectionHeading className="mb-4 leading-tight">
+                    <AccentText text={landing.benefitTitle} />
+                  </SectionHeading>
+                  {landing.benefitBody && <p className="text-lg leading-relaxed text-white">{landing.benefitBody}</p>}
+                  {landing.benefitCtaLabel && (
+                    <div className="mt-8">
+                      <FillButton href="/contacto" className="inline-block bg-accent px-7 py-4 text-sm">
+                        {landing.benefitCtaLabel}
+                      </FillButton>
+                    </div>
+                  )}
+                </div>
+                {landing.benefitPoints.length > 0 && (
+                  <ul className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
+                    {landing.benefitPoints.map((point) => (
+                      <li key={point.title} className="flex gap-4">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white"
+                        >
+                          ✓
+                        </span>
+                        <div>
+                          <h3 className="mb-1.5 text-lg font-bold leading-snug text-white">{point.title}</h3>
+                          <p className="leading-relaxed text-white/80">{point.body}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Reveal>
           </section>
         )}
       </>

@@ -11,6 +11,7 @@ import { ProjectPicker } from "@/components/admin/project-picker";
 import { SeoDescriptionField, SeoTitleField } from "@/components/admin/seo-description-field";
 import { inputClass, labelClass, textareaClass } from "@/components/admin/form-styles";
 import { SectionOrder } from "@/components/admin/section-order";
+import { SERVICES_LAYOUTS } from "@/lib/landing-sections";
 
 // Renderizado dinámico: la sesión ya obliga a esto (verifySession lee
 // cookies en el layout), pero se declara explícito para que el build no
@@ -144,8 +145,20 @@ export default async function EditarLandingPage({
 
         <Section
           title="Servicios y alcance"
-          description="Se muestran en dos columnas, con la estructura de ¿Qué hacemos?: bajada, título, texto y la animación del servicio elegido."
+          description="Automático: en dos columnas con la animación del servicio elegido, o en tarjetas si no tienen animación. Ciclo: los servicios como nodos de un anillo que se recorre, con el activo contado en el centro (la animación no se usa)."
         >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="servicesLayout" className={labelClass}>
+              Estilo
+            </label>
+            <select id="servicesLayout" name="servicesLayout" defaultValue={landing.servicesLayout} className={inputClass}>
+              {Object.entries(SERVICES_LAYOUTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
           <Field label="Título" name="servicesTitle" defaultValue={landing.servicesTitle} />
           <Field label="Introducción" name="servicesIntro" defaultValue={landing.servicesIntro} multiline />
           <ListEditor
@@ -180,14 +193,18 @@ export default async function EditarLandingPage({
 
         <Section
           title="Metodología"
-          description="Una etapa por paso (Analizamos, Planificamos, Ejecutamos, Optimizamos), contada para este servicio. Si la dejás vacía, se usan las etapas generales de Secciones → Proceso."
+          description="Una etapa por paso (Analizamos, Planificamos, Ejecutamos, Optimizamos), contada para este servicio. Si alguna etapa tiene entregable, se muestran como el sprint de las propuestas: tarjetas unidas por flechas con el entregable al pie. Si la dejás vacía, se usan las etapas generales de Secciones → Proceso."
         >
           <Field label="Título" name="methodTitle" defaultValue={landing.methodTitle} />
           <Field label="Introducción" name="methodIntro" defaultValue={landing.methodIntro} multiline />
           <ListEditor
             name="methodStepsJson"
-            fields={[{ key: "title", label: "Etapa", placeholder: "Analizamos" }, { key: "body", label: "Texto", multiline: true }]}
-            defaultItems={landing.methodSteps}
+            fields={[
+              { key: "title", label: "Etapa", placeholder: "Analizamos" },
+              { key: "body", label: "Texto", multiline: true },
+              { key: "deliverable", label: "Entregable (opcional)", placeholder: "Diagnóstico + estrategia" },
+            ]}
+            defaultItems={landing.methodSteps.map((s) => ({ title: s.title, body: s.body, deliverable: s.deliverable ?? "" }))}
             addLabel="+ Agregar etapa"
           />
         </Section>
@@ -208,6 +225,17 @@ export default async function EditarLandingPage({
           <Field label="Título" name="partnerTitle" defaultValue={landing.partnerTitle} />
           <Field label="Texto" name="partnerBody" defaultValue={landing.partnerBody} multiline />
           <ListEditor name="partnerPointsJson" fields={ITEM_FIELDS} defaultItems={landing.partnerPoints} addLabel="+ Agregar diferencial" />
+        </Section>
+
+        <Section
+          title="Beneficio destacado"
+          description="Opcional: una franja destacada con un beneficio concreto (ej. la línea de crédito para la pauta). Sin título no se muestra. El botón lleva a Contacto; sin texto de botón, no aparece."
+        >
+          <Field label="Etiqueta (arriba del título)" name="benefitEyebrow" defaultValue={landing.benefitEyebrow} />
+          <Field label="Título" name="benefitTitle" defaultValue={landing.benefitTitle} />
+          <Field label="Texto" name="benefitBody" defaultValue={landing.benefitBody} multiline />
+          <ListEditor name="benefitPointsJson" fields={ITEM_FIELDS} defaultItems={landing.benefitPoints} addLabel="+ Agregar beneficio" />
+          <Field label="Texto del botón" name="benefitCtaLabel" defaultValue={landing.benefitCtaLabel} />
         </Section>
 
         <Section
